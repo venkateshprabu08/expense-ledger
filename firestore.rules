@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function google() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function member(workspace) {
+      return workspace == 'household' && google()
+        && exists(/databases/$(database)/documents/workspaces/$(workspace)/members/$(request.auth.uid));
+    }
+    function owner(workspace) {
+      return member(workspace)
+        && get(/databases/$(database)/documents/workspaces/$(workspace)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+    function keys(value, fields) {
+      return value is map && value.keys().hasAll(fields) && value.keys().hasOnly(fields);
+    }
+    function short(value, limit) { return value is string && value.size() <= limit; }
+    function label(value) { return short(value, 80) && value.size() > 0; }
+    function yyyyMmDd(value) {
+      return value is string && value.matches('20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+    function amount(value, minimum) { return value is int && value >= minimum && value <= 10000000000; }
+    function ordered(value) { return value is int && value >= 0 && value <= 1000000; }
+    function mine(value) { return value.owner == request.auth.uid; }
+    function validEntry(v, id) {
+      return keys(v,['kind','owner','type','amount','date','category','note','recurringId'])
+        && mine(v) && (v.type == 'expense' || v.type == 'income') && amount(v.amount, 1)
+        && yyyyMmDd(v.date) && short(v.category, 150) && short(v.note, 500) && short(v.recurringId, 100)
+        && (v.type == 'income' ? v.category == '' && v.recurringId == '' : v.category.size() > 0)
+        && (v.recurringId == '' || id.matches('occurrence_' + v.recurringId + '_20[0-9]{2}-[0-9]{2}'))
+        && (v.recurringId == '' || v.recurringId.matches('[a-z0-9-]{1,80}'));
+    }
+    function validValue(v, id) {
+      return v.kind == 'entry' ? validEntry(v, id)
+        : v.kind == 'category' ?
+          keys(v,['kind','name','parent','archived','order','mergedInto'])
+          && label(v.name) && short(v.parent, 150) && v.parent != id && v.archived is bool
+          && ordered(v.order) && short(v.mergedInto,150) && v.mergedInto != id
+        : v.kind == 'item' ?
+          keys(v,['kind','name','category','amount','archived','order'])
+          && label(v.name) && short(v.category,150) && v.category.size() > 0
+          && amount(v.amount,0) && v.archived is bool && ordered(v.order)
+        : v.kind == 'bill' ?
+          keys(v,['kind','owner','name','day','start','category','amount','archived'])
+          && mine(v) && label(v.name) && v.day is int && v.day >= 1 && v.day <= 31
+          && yyyyMmDd(v.start) && short(v.category,150) && v.category.size() > 0
+          && amount(v.amount,0) && v.archived is bool
+        : v.kind == 'budget' ?
+          keys(v,['kind','owner','category','month','amount']) && mine(v)
+          && short(v.category,150) && v.month is string && v.month.matches('20[0-9]{2}-(0[1-9]|1[0-2])')
+          && amount(v.amount,0)
+          && id == 'budget_' + v.owner + '_' + v.month + '_' + (v.category == '' ? 'overall' : v.category)
+        : false;
+    }
+    function validRecord(r, id) {
+      return keys(r,['value','revision','deleted','operation','modifiedBy','updatedAt'])
+        && r.revision is int && r.revision >= 1 && r.deleted is bool
+        && r.operation is string && r.operation.matches('[a-f0-9-]{36}')
+        && r.modifiedBy == request.auth.uid && r.updatedAt == request.time
+        && validValue(r.value,id);
+    }
+    function auditMatches(w,id,r) {
+      return getAfter(/databases/$(database)/documents/workspaces/$(w)/records/$(id)/history/$(r.operation)).data == r;
+    }
+    match /workspaces/{w}/members/{uid} {
+      allow get: if w == 'household' && google() && request.auth.uid == uid || member(w);
+      allow list: if member(w);
+    }
+    match /workspaces/{w}/backupRequests/{uid} {
+      allow create, update: if owner(w) && request.auth.uid == uid
+        && keys(request.resource.data, ['operation','requestedAt'])
+        && request.resource.data.operation is string
+        && request.resource.data.operation.matches('[a-f0-9-]{36}')
+        && request.resource.data.requestedAt == request.time;
+    }
+    match /workspaces/{w}/backupStatus/latest {
+      allow get: if owner(w);
+    }
+    match /workspaces/{w}/records/{id} {
+      allow read: if member(w);
+      allow create: if member(w) && validRecord(request.resource.data,id)
+        && request.resource.data.revision == 1 && !request.resource.data.deleted
+        && auditMatches(w,id,request.resource.data);
+      allow update: if member(w) && validRecord(request.resource.data,id)
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.value.kind == resource.data.value.kind
+        && (!(resource.data.value.kind in ['entry','budget','bill']) || mine(resource.data.value))
+        && (resource.data.value.kind != 'entry' || request.resource.data.value.recurringId == resource.data.value.recurringId)
+        && (request.resource.data.deleted == resource.data.deleted || request.resource.data.value == resource.data.value)
+        && auditMatches(w,id,request.resource.data);
+      match /history/{op} {
+        allow read: if member(w);
+        allow create: if member(w) && op == request.resource.data.operation
+          && request.resource.data == getAfter(/databases/$(database)/documents/workspaces/$(w)/records/$(id)).data;
+      }
+    }
+  }
+}

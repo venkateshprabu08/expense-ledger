@@ -1,0 +1,53 @@
+{
+  "name": "expense-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "type": "module",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.automation.json",
+    "build:web": "expo export --platform web && node scripts/cache-web.mjs",
+    "build:android": "bash scripts/build-android.sh",
+    "build:automation": "node scripts/build-automation.mjs",
+    "test:rules": "firebase emulators:exec --project demo-expense-ledger --only firestore \"node --test tests/firestore.rules.mjs\"",
+    "test:web": "node --test tests/web.e2e.mjs"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.17",
+    "@expo/vector-icons": "^15.0.2",
+    "expo": "~58.1.0",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "58.0.15",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.17",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.0.33",
+    "expo-secure-store": "~58.0.3",
+    "expo-sqlite": "~58.0.18",
+    "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "firebase": "^12.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-nitro-google-signin": "^2.0.0",
+    "react-native-nitro-modules": "~0.37.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3",
+    "@noble/ciphers": "^2.1.1",
+    "esbuild": "^0.28.0",
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase-tools": "^15.0.0",
+    "playwright-core": "^1.57.0",
+    "@types/google-apps-script": "^2.0.0"
+  }
+}

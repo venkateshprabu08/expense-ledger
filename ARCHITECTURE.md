@@ -1,0 +1,8 @@
+# Architecture
+
+- Expo Router renders Android through React Native and the laptop app through React Native Web. The clients use a shared financial domain module. The web build is static, with a service worker that caches the application shell for offline use.
+- Firebase Auth accepts Google identity. Android obtains the identity token through Android Credential Manager and persists Firebase authentication in SecureStore. Browser sessions use IndexedDB. Workspace membership and write constraints are enforced by Firestore rules.
+- The client stores records and a pending queue in a per-account SQLite or IndexedDB partition. A separate persisted pull cursor tracks successful batches. A limited real-time Firestore listener invalidates this cursor and triggers an incremental pull. Push uses a Firestore transaction, an expected revision and an immutable operation document. This keeps retries idempotent and lets concurrent edits be reviewed.
+- The Firebase Hosting release uses the project HTTPS subdomain. Android build artifacts embed their JavaScript bundle and run independently of Expo's build infrastructure.
+- A private, owner-run Apps Script uses Google APIs for the daily report and weekly backup. It requests a short-lived token for a read-only Firestore identity. It mirrors changed records and audit revisions into encrypted Drive chunks, writes a weekly manifest, and stages the next Google Sheet before publishing its three tabs together. On-demand requests are checked every 15 minutes.
+- The owner can export a self-contained encrypted ZIP for a restore drill. Restore tools validate archive integrity and write to an empty project. Provider-specific services can be replaced while keeping portable versioned records and shared financial logic.

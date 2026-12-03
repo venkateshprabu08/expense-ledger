@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+.firebase/
+.local/
+dist/
+android/
+releases/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.apk
+*.apk.idsig
+*.log
+.DS_Store

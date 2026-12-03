@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "types": [
+      "google-apps-script"
+    ],
+    "lib": [
+      "ES2022"
+    ]
+  },
+  "include": [
+    "automation/*.ts"
+  ]
+}
