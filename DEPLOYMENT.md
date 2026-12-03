@@ -33,6 +33,6 @@ Open the APK on each authorised phone and permit installation from the app used 
 
 The local QA test APK uses `in.expenseledger.household.qa`, a test certificate and fictional records. It can be installed alongside a future production APK.
 
-## Private source repository
+## Public source repository
 
-After explicit repository publishing approval, create a private GitHub repository in the user's account. Check exclusions first and push only source, docs and the lockfile. Keep the release signing key and financial archives outside Git.
+The source is public at https://github.com/venkateshprabu08/expense-ledger, published with the user's approval. Anything pushed there is visible to everyone, so check exclusions before every push and commit only source, docs and the lockfile. Keep `.env` values, the release signing key, the recovery key and financial archives outside Git. The household's real data lives only in its Firebase project; the public live demo at https://expense-ledger-browser-demo.web.app/ uses fictional records.
