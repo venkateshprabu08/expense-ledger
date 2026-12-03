@@ -12,7 +12,7 @@ Approved 1 December 2026.
 - The laptop dashboard opens on this month's income, spending and available budget. Category breakdown, previous-month comparison, person filters and a searchable transaction history are included.
 - The owner has a private Google Sheet with synced transactions and monthly summaries, refreshed once a day without an open app. Keep optional notes in the app and private backups.
 - The owner has eight weekly Drive recovery points and can request an additional backup. Archives preserve records, history, settings and Trash.
-- Android shipping target is a locally signed standalone APK with a permanent package ID. In-place updates preserve pending and synced records. Use free infrastructure, maintain a private source repository and provide recovery procedures.
+- Android shipping target is a locally signed standalone APK with a permanent package ID. In-place updates preserve pending and synced records. Use free infrastructure, maintain a public source repository with no credentials or financial data, and provide recovery procedures.
 
 ## Acceptance
 
